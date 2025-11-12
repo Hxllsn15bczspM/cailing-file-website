@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>彩灵文件 - 简洁高效的安卓文件管理器</title>
+  <!-- Tailwind CSS v3 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <!-- AOS - Animate On Scroll -->
+  <link href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#FF6B98',
+            secondary: '#FF9EBB',
+            accent: '#FFC2D1',
+            light: '#FFE5EC',
+            dark: '#D6336C'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          animation: {
+            'bounce-slow': 'bounce 3s infinite',
+            'float': 'float 6s ease-in-out infinite',
+          },
+          keyframes: {
+            float: {
+              '0%, 100%': { transform: 'translateY(0)' },
+              '50%': { transform: 'translateY(-10px)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .text-shadow {
+        text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      }
+      .text-shadow-lg {
+        text-shadow: 0 4px 8px rgba(0,0,0,0.12), 0 2px 4px rgba(0,0,0,0.08);
+      }
+      .bg-gradient-pink {
+        background: linear-gradient(135deg, #FF6B98 0%, #FF9EBB 100%);
+      }
+      .bg-gradient-light {
+        background: linear-gradient(135deg, #FFE5EC 0%, #FFC2D1 100%);
+      }
+      .glass-effect {
+        backdrop-filter: blur(10px);
+        background-color: rgba(255, 255, 255, 0.7);
+      }
+      .phone-frame {
+        border-radius: 36px;
+        box-shadow: 0 20px 60px rgba(255, 107, 152, 0.2);
+        overflow: hidden;
+        transform: perspective(1000px) rotateY(-5deg);
+        transition: transform 0.5s ease;
+      }
+      .phone-frame:hover {
+        transform: perspective(1000px) rotateY(0);
+      }
+      .app-screen {
+        border-radius: 28px;
+        overflow: hidden;
+      }
+      .category-btn {
+        transition: all 0.3s ease;
+      }
+      .category-btn:hover, .category-btn.active {
+        background-color: rgba(255, 107, 152, 0.2);
+        color: #FF6B98;
+      }
+      .file-item {
+        transition: all 0.3s ease;
+      }
+      .file-item:hover {
+        background-color: rgba(255, 107, 152, 0.1);
+      }
+      .feature-card {
+        transition: all 0.3s ease;
+      }
+      .feature-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 30px rgba(255, 107, 152, 0.15);
+      }
+      .heart {
+        animation: heartbeat 1.5s ease-in-out infinite;
+      }
+      @keyframes heartbeat {
+        0% { transform: scale(1); }
+        14% { transform: scale(1.1); }
+        28% { transform: scale(1); }
+        42% { transform: scale(1.15); }
+        70% { transform: scale(1); }
+      }
+    }
+  </style>
+</head>
+<body class="bg-gradient-light min-h-screen font-sans text-gray-800">
+  <!-- 导航栏 -->
+  <nav class="glass-effect sticky top-0 z-50 px-4 py-3 shadow-md">
+    <div class="container mx-auto flex justify-between items-center">
+      <div class="flex items-center space-x-2">
+        <div class="w-10 h-10 rounded-full bg-gradient-pink flex items-center justify-center text-white">
+          <i class="fa fa-picture-o text-xl"></i>
+        </div>
+        <span class="text-xl font-bold text-primary">彩灵文件</span>
+      </div>
+      <div class="hidden md:flex space-x-6">
+        <a href="#features" class="text-gray-700 hover:text-primary transition-colors">功能特点</a>
+        <a href="#screenshots" class="text-gray-700 hover:text-primary transition-colors">应用截图</a>
+        <a href="#download" class="text-gray-700 hover:text-primary transition-colors">下载</a>
+      </div>
+      <button class="md:hidden text-gray-700 focus:outline-none" id="menu-toggle">
+        <i class="fa fa-bars text-xl"></i>
+      </button>
+    </div>
+    <!-- 移动端菜单 -->
+    <div class="md:hidden hidden bg-white rounded-lg shadow-lg absolute w-full left-0 mt-2" id="mobile-menu">
+      <div class="flex flex-col p-4 space-y-3">
+        <a href="#features" class="text-gray-700 hover:text-primary transition-colors">功能特点</a>
+        <a href="#screenshots" class="text-gray-700 hover:text-primary transition-colors">应用截图</a>
+        <a href="#download" class="text-gray-700 hover:text-primary transition-colors">下载</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 英雄区 -->
+  <section class="container mx-auto px-4 py-16 md:py-24 flex flex-col items-center text-center">
+    <div class="max-w-3xl" data-aos="fade-up" data-aos-duration="1000">
+      <h1 class="text-4xl md:text-5xl font-bold mb-6 text-primary text-shadow-lg">
+        彩灵文件
+        <span class="block text-2xl md:text-3xl text-gray-700 mt-2">简洁高效的安卓文件管理器</span>
+      </h1>
+      <p class="text-lg text-gray-600 mb-8 max-w-2xl mx-auto">
+        “彩灵文件”是一款个人使用AI制作的文件管理类apk
+截止2025年10月18日最新版本为3.5.7
+经过长时间测试并优化代码，目前占时未发现明显的bug
+由于个人对代码了解度不高，无法保证软件在全部手机系统上均无明显bug，注意谨慎使用此软件
+      </p>
+      <div class="flex flex-wrap justify-center gap-4">
+        <a href="#download" class="bg-gradient-pink hover:opacity-90 text-white font-medium py-3 px-8 rounded-full shadow-lg transition-all transform hover:scale-105 flex items-center">
+          <i class="fa fa-download mr-2"></i> 立即下载
+        </a>
+        <a href="#features" class="bg-white hover:bg-gray-50 text-primary border border-primary font-medium py-3 px-8 rounded-full shadow-md transition-all transform hover:scale-105 flex items-center">
+          <i class="fa fa-info-circle mr-2"></i> 了解更多
+        </a>
+      
+      </div>
+    </div>
+  </section>
+
+  <!-- 功能特点 -->
+  <section id="features" class="py-16 md:py-24 bg-white">
+    <div class="container mx-auto px-4">
+      <h2 class="text-3xl md:text-4xl font-bold text-center mb-16 text-primary" data-aos="fade-up">
+        功能特点
+      </h2>
+      
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <!-- 功能卡片1 -->
+        <div class="feature-card bg-light rounded-xl p-6 shadow-md" data-aos="fade-up" data-aos-delay="100">
+          <div class="w-14 h-14 rounded-full bg-gradient-pink flex items-center justify-center text-white mb-6">
+            <i class="fa fa-th-large text-2xl"></i>
+          </div>
+          <h3 class="text-xl font-bold mb-3 text-gray-800">图片分类页面</h3>
+          <p class="text-gray-600">
+            采用网格布局展示图片文件夹，点击文件夹后展示文件夹内全部图片，让您的图片管理更加直观高效。
+          </p>
+        </div>
+        
+        <!-- 功能卡片2 -->
+        <div class="feature-card bg-light rounded-xl p-6 shadow-md" data-aos="fade-up" data-aos-delay="200">
+          <div class="w-14 h-14 rounded-full bg-gradient-pink flex items-center justify-center text-white mb-6">
+            <i class="fa fa-list text-2xl"></i>
+          </div>
+          <h3 class="text-xl font-bold mb-3 text-gray-800">其他文件分类页面</h3>
+          <p class="text-gray-600">
+            除图片外，其他对应文件分类均以列表形式展示其文件夹，点击文件夹后展示文件夹内全部对应类型文件，方便浏览和查看。
+          </p>
+        </div>
+        
+        <!-- 功能卡片3 -->
+        <div class="feature-card bg-light rounded-xl p-6 shadow-md" data-aos="fade-up" data-aos-delay="300">
+          <div class="w-14 h-14 rounded-full bg-gradient-pink flex items-center justify-center text-white mb-6">
+            <i class="fa fa-paint-brush text-2xl"></i>
+          </div>
+          <h3 class="text-xl font-bold mb-3 text-gray-800">窗口背景更换功能</h3>
+          <p class="text-gray-600">
+            支持自定义窗口背景，可选择用户自己的图片作为背景，打造个性化的文件管理环境。
+          </p>
+        </div>
+        
+        <!-- 功能卡片4 -->
+        <div class="feature-card bg-light rounded-xl p-6 shadow-md" data-aos="fade-up" data-aos-delay="400">
+          <div class="w-14 h-14 rounded-full bg-gradient-pink flex items-center justify-center text-white mb-6">
+            <i class="fa fa-folder-open text-2xl"></i>
+          </div>
+          <h3 class="text-xl font-bold mb-3 text-gray-800">手机内部储存全部文件</h3>
+          <p class="text-gray-600">
+            长按顶部栏文字可查看手机内部存储全部文件，支持文件的复制、移动、删除等文件管理操作。
+          </p>
+        </div>
+        
+        <!-- 功能卡片5 -->
+        <div class="feature-card bg-light rounded-xl p-6 shadow-md" data-aos="fade-up" data-aos-delay="500">
+          <div class="w-14 h-14 rounded-full bg-gradient-pink flex items-center justify-center text-white mb-6">
+            <i class="fa fa-leaf text-2xl"></i>
+          </div>
+          <h3 class="text-xl font-bold mb-3 text-gray-800">简洁的应用页面</h3>
+          <p class="text-gray-600">
+            采用简洁的设计风格，操作简单直观，让文件管理变得轻松愉快。
+          </p>
+        </div>
+        
+        <!-- 功能卡片6 -->
+        <div class="feature-card bg-light rounded-xl p-6 shadow-md" data-aos="fade-up" data-aos-delay="600">
+          <div class="w-14 h-14 rounded-full bg-gradient-pink flex items-center justify-center text-white mb-6">
+            <i class="fa fa-mobile text-2xl"></i>
+          </div>
+          <h3 class="text-xl font-bold mb-3 text-gray-800">其他功能展示说明</h3>
+          <p class="text-gray-600">
+            此软件提供计算器页面，方便在需要进行计算时使用，切换文件分类为点击顶部栏文字触发，同时在手机内部存储全部文件页面同样是通过点击顶部栏文字操作文件。
+          </p>
+        </div>
+        
+        
+      
+      </div>
+    </div>
+  </section>
+
+  <!-- 应用截图 -->
+  <section id="screenshots" class="py-16 md:py-24 bg-light">
+    <div class="container mx-auto px-4">
+      <h2 class="text-3xl md:text-4xl font-bold text-center mb-16 text-primary" data-aos="fade-up">
+        应用截图
+      </h2>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- 截图1 -->
+        <div class="rounded-xl overflow-hidden shadow-lg" data-aos="fade-up" data-aos-delay="100">
+          <img src="https://tencentcdna.production.link3.cc/user_create_images/link3_1714024064080/image_square_or_rectangle/1762939630596" class="w-full h-auto" alt="图片分类页面">
+          <div class="p-4 bg-white">
+            <h3 class="font-bold text-gray-800">图片分类页面展示</h3>
+          </div>
+        </div>
+        
+        <!-- 截图2 -->
+        <div class="rounded-xl overflow-hidden shadow-lg" data-aos="fade-up" data-aos-delay="200">
+          <img src="https://tencentcdna.production.link3.cc/user_create_images/link3_1714024064080/image_square_or_rectangle/1762939641377" class="w-full h-auto" alt="其他文件分类页面">
+          <div class="p-4 bg-white">
+            <h3 class="font-bold text-gray-800">其他文件分类页面展示</h3>
+          </div>
+        </div>
+        
+        <!-- 截图3 -->
+        <div class="rounded-xl overflow-hidden shadow-lg" data-aos="fade-up" data-aos-delay="300">
+          <img src="https://tencentcdna.production.link3.cc/user_create_images/link3_1714024064080/image_square_or_rectangle/1762939574047" class="w-full h-auto" alt="手机内部存储全部文件页面">
+          <div class="p-4 bg-white">
+            <h3 class="font-bold text-gray-800">手机内部存储全部文件页面展示</h3>
+          </div>
+        </div>
+
+        <!-- 截图4 -->
+        <div class="rounded-xl overflow-hidden shadow-lg" data-aos="fade-up" data-aos-delay="400">
+          <img src="https://tencentcdna.production.link3.cc/user_create_images/link3_1714024064080/image_square_or_rectangle/1762939653366" class="w-full h-auto" alt="计算器界面">
+          <div class="p-4 bg-white">
+            <h3 class="font-bold text-gray-800">计算器页面展示</h3>
+          </div>
+        </div>
+        
+        
+      
+      </div>
+    </div>
+  </section>
+  
+<!-- 下载区域 -->
+<section id="download" class="py-16 md:py-24 bg-gradient-pink text-white">
+  <div class="container mx-auto px-4 text-center">
+    <h2 class="text-3xl md:text-4xl font-bold mb-8" data-aos="fade-up">
+      立即下载彩灵文件
+    </h2>
+    <p class="text-xl mb-12 max-w-2xl mx-auto opacity-90" data-aos="fade-up" data-aos-delay="100">
+      体验简洁高效的文件管理，让您的手机文件管理变得轻松愉快。
+    </p>
+    
+    <div class="flex flex-wrap justify-center gap-6" data-aos="fade-up" data-aos-delay="200">
+      <a href="https://www.123912.com/s/MuOmjv-pSAE" target="_blank" class="bg-white text-primary hover:bg-gray-100 font-medium py-3 px-8 rounded-full shadow-lg transition-all transform hover:scale-105 flex items-center">
+        <i class="fa fa-android text-2xl mr-3"></i>
+        <div class="text-left">
+          <div class="text-xs">下载</div>
+          <div class="font-bold">Android 版</div>
+        </div>
+      </a>
+      <!-- 新增的观看测试视频按钮 -->
+      <a href="https://www.bilibili.com/video/BV1UKWszZENS/?spm_id_from=333.1387.list.card_archive.click&vd_source=456c673b48f757d004b4a4eba2279062" target="_blank" class="bg-white text-primary hover:bg-gray-100 font-medium py-3 px-8 rounded-full shadow-lg transition-all transform hover:scale-105 flex items-center">
+        <i class="fa fa-play-circle text-2xl mr-3"></i>
+        <div class="text-left">
+          <div class="text-xs">观看</div>
+          <div class="font-bold">测试视频</div>
+        </div>
+      </a>
+    </div>
+    
+    <div class="mt-16 max-w-md mx-auto bg-white bg-opacity-20 backdrop-filter blur-10 rounded-xl p-6" data-aos="fade-up" data-aos-delay="300">
+      <h3 class="font-bold text-xl mb-4">版本信息</h3>
+      <div class="flex justify-between items-center mb-2">
+        <span>当前版本</span>
+        <span class="font-medium">3.5.7</span>
+      </div>
+      <div class="flex justify-between items-center mb-2">
+        <span>更新日期</span>
+        <span>2025-10-14</span>
+      </div>
+      <div class="flex justify-between items-center">
+        <span>文件大小</span>
+        <span>4.23MB</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+  <!-- 页脚 -->
+  <footer class="bg-white py-8">
+    <div class="container mx-auto px-4 text-center">
+      <div class="flex justify-center items-center space-x-2 mb-4">
+        <div class="w-8 h-8 rounded-full bg-gradient-pink flex items-center justify-center text-white">
+          <i class="fa fa-picture-o"></i>
+        </div>
+        <span class="text-lg font-bold text-primary">彩灵文件</span>
+      </div>
+      <p class="text-gray-600 mb-6">
+        简洁高效的文件管理工具，让文件管理变得轻松愉快。
+      </p>
+      <p class="text-sm text-gray-500 mt-8">
+        © 2025 彩灵文件 版权所有
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    // 初始化AOS动画库
+    document.addEventListener('DOMContentLoaded', function() {
+      AOS.init({
+        duration: 800,
+        once: true
+      });
+      
+      // 移动端菜单切换
+      const menuToggle = document.getElementById('menu-toggle');
+      const mobileMenu = document.getElementById('mobile-menu');
+      
+      menuToggle.addEventListener('click', function() {
+        mobileMenu.classList.toggle('hidden');
+      });
+    });
+  </script>
+</body>
+</html>
