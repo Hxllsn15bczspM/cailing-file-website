@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>极简浏览器主页</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#8B5CF6',
+                        accent: '#EC4899',
+                        dark: '#1E293B',
+                        light: '#F8FAFC'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    animation: {
+                        'slide-up': 'slideUp 0.5s ease-out forwards',
+                        'slide-down': 'slideDown 0.5s ease-out forwards',
+                        'fade-in': 'fadeIn 0.3s ease-out forwards',
+                        'fade-out': 'fadeOut 0.3s ease-out forwards',
+                    },
+                    keyframes: {
+                        slideUp: {
+                            '0%': { transform: 'translateY(100%)' },
+                            '100%': { transform: 'translateY(0)' }
+                        },
+                        slideDown: {
+                            '0%': { transform: 'translateY(0)' },
+                            '100%': { transform: 'translateY(100%)' }
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' }
+                        },
+                        fadeOut: {
+                            '0%': { opacity: '1' },
+                            '100%': { opacity: '0' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .icon-container {
+                @apply flex flex-col items-center justify-center p-2 transition-all duration-300 cursor-pointer;
+            }
+            .icon-image {
+                @apply w-12 h-12 md:w-14 md:h-14 object-cover mb-2 shadow-md;
+            }
+            .icon-name {
+                @apply text-white text-sm font-medium text-center truncate w-full;
+            }
+            .time-display {
+                @apply text-white text-4xl md:text-5xl font-light tracking-wider cursor-pointer transition-all duration-300 hover:text-opacity-80;
+            }
+            .modal {
+                @apply fixed inset-0 flex items-center justify-center z-50 bg-black/50 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300;
+            }
+            .modal.active {
+                @apply opacity-100 pointer-events-auto;
+            }
+            .modal-content {
+                @apply bg-dark/80 backdrop-blur-md rounded-2xl p-6 w-full max-w-md transform scale-95 transition-transform duration-300;
+            }
+            .modal.active .modal-content {
+                @apply scale-100;
+            }
+            .input-field {
+                @apply w-full bg-white/10 border border-white/20 rounded-lg px-4 py-2 text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/50;
+            }
+            .btn {
+                @apply px-4 py-2 rounded-lg font-medium transition-all duration-300;
+            }
+            .btn-primary {
+                @apply bg-primary text-white hover:bg-primary/80;
+            }
+            .btn-secondary {
+                @apply bg-white/10 text-white hover:bg-white/20;
+            }
+            .btn-danger {
+                @apply bg-red-500 text-white hover:bg-red-500/80;
+            }
+            .drawer {
+                @apply fixed inset-0 z-40 transform translate-y-full transition-transform duration-500 ease-out;
+            }
+            .drawer.open {
+                @apply translate-y-0;
+            }
+            .drawer-header {
+                @apply flex justify-center py-6;
+            }
+            .drawer-content {
+                @apply p-0 h-[calc(100vh-160px)] overflow-y-auto;
+            }
+            /* 图标网格：左右边距与图标间距相等 */
+            .icon-grid {
+                @apply grid grid-cols-4 gap-3 px-3;
+            }
+        }
+    </style>
+</head>
+<body class="overflow-hidden h-screen">
+    <!-- 主背景 -->
+    <div id="background" class="fixed inset-0 bg-cover bg-center transition-all duration-1000" style="background-image: url('https://picsum.photos/id/1039/1920/1080')"></div>
+
+    <!-- 抽屉菜单 -->
+    <div id="drawer" class="drawer bg-black/70">
+        <!-- 抽屉头部（时间显示） -->
+        <div class="drawer-header">
+            <div id="time-display" class="time-display" oncontextmenu="event.preventDefault();">
+                00:00:00
+            </div>
+        </div>
+        
+        <!-- 抽屉内容（图标网格） -->
+        <div class="drawer-content">
+            <div id="icon-grid" class="icon-grid">
+                <!-- 图标将动态添加到这里 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑图标模态框 -->
+    <div id="edit-icon-modal" class="modal">
+        <div class="modal-content">
+            <h3 class="text-xl font-bold text-white mb-4" id="modal-title">添加网站</h3>
+            <form id="edit-icon-form">
+                <input type="hidden" id="icon-id">
+                <div class="mb-4">
+                    <label class="block text-white/70 mb-2">名称</label>
+                    <input type="text" id="icon-name" class="input-field" placeholder="网站名称">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-white/70 mb-2">网址</label>
+                    <input type="url" id="icon-url" class="input-field" placeholder="https://示例.com">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-white/70 mb-2">图标网址</label>
+                    <input type="url" id="icon-image-url" class="input-field" placeholder="https://示例.com/图标.png">
+                </div>
+                <!-- 强制取消/保存按钮在右侧，删除按钮在左侧 -->
+                <div class="flex items-center w-full">
+                    <!-- 删除按钮：仅编辑时显示，固定在左侧 -->
+                    <div id="delete-icon-container" class="hidden">
+                        <button type="button" id="delete-icon" class="btn btn-danger">删除</button>
+                    </div>
+                    <!-- 取消/保存按钮：强制固定在右侧 -->
+                    <div class="ml-auto flex">
+                        <button type="button" id="cancel-edit" class="btn btn-secondary mr-2">取消</button>
+                        <button type="submit" class="btn btn-primary">保存</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 设置背景模态框 -->
+    <div id="set-background-modal" class="modal">
+        <div class="modal-content">
+            <h3 class="text-xl font-bold text-white mb-4">设置背景</h3>
+            <form id="set-background-form">
+                <div class="mb-4">
+                    <label class="block text-white/70 mb-2">背景图片网址</label>
+                    <input type="url" id="background-image-url" class="input-field" placeholder="https://示例.com/背景.jpg">
+                </div>
+                <div class="flex justify-end">
+                    <button type="button" id="cancel-background" class="btn btn-secondary mr-2">取消</button>
+                    <button type="submit" class="btn btn-primary">设置背景</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // DOM元素
+        const background = document.getElementById('background');
+        const drawer = document.getElementById('drawer');
+        const timeDisplay = document.getElementById('time-display');
+        const iconGrid = document.getElementById('icon-grid');
+        const editIconModal = document.getElementById('edit-icon-modal');
+        const setBackgroundModal = document.getElementById('set-background-modal');
+        const editIconForm = document.getElementById('edit-icon-form');
+        const setBackgroundForm = document.getElementById('set-background-form');
+        const iconIdInput = document.getElementById('icon-id');
+        const iconNameInput = document.getElementById('icon-name');
+        const iconUrlInput = document.getElementById('icon-url');
+        const iconImageUrlInput = document.getElementById('icon-image-url');
+        const backgroundImageUrlInput = document.getElementById('background-image-url');
+        const deleteIconBtn = document.getElementById('delete-icon');
+        const deleteIconContainer = document.getElementById('delete-icon-container');
+        const cancelEditBtn = document.getElementById('cancel-edit');
+        const cancelBackgroundBtn = document.getElementById('cancel-background');
+        const modalTitle = document.getElementById('modal-title');
+
+        // 应用状态
+        let isDrawerOpen = false;
+        let startY = 0;
+        let currentIconId = null;
+
+        // 默认图标 - 已清空
+        const defaultIcons = [];
+
+        // 初始化应用
+        function init() {
+            loadIcons();
+            loadBackground();
+            updateTime();
+            setInterval(updateTime, 1000);
+            addEventListeners();
+        }
+
+        // 从localStorage加载图标或使用默认图标
+        function loadIcons() {
+            const savedIcons = localStorage.getItem('websiteIcons');
+            const icons = savedIcons ? JSON.parse(savedIcons) : defaultIcons;
+            renderIcons(icons);
+        }
+
+        // 将图标保存到localStorage
+        function saveIcons(icons) {
+            localStorage.setItem('websiteIcons', JSON.stringify(icons));
+        }
+
+        // 将图标渲染到网格
+        function renderIcons(icons) {
+            iconGrid.innerHTML = '';
+            icons.forEach(icon => {
+                const iconElement = createIconElement(icon);
+                iconGrid.appendChild(iconElement);
+            });
+        }
+
+        // 创建图标元素
+        function createIconElement(icon) {
+            const iconContainer = document.createElement('div');
+            iconContainer.className = 'icon-container';
+            iconContainer.dataset.id = icon.id;
+            
+            // 防止浏览器默认的长按行为
+            iconContainer.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                return false;
+            });
+            
+            const iconImage = document.createElement('div');
+            iconImage.className = 'icon-image';
+            iconImage.style.backgroundImage = `url('${icon.imageUrl || 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAIRlWElmTU0AKgAAAAgABQESAAMAAAABAAEAAAEaAAUAAAABAAAASgEbAAUAAAABAAAAUgEoAAMAAAABAAIAAIdpAAQAAAABAAAAWgAAAAAAAACQAAAAAQAAAJAAAAABAAOgAQADAAAAAQABAACgAgAEAAAAAQAAABigAwAEAAAAAQAAABgAAAAA8A2UOAAAAAlwSFlzAAALEwAACxMBAJqcGAAAAVlpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IlhNUCBDb3JlIDYuMC4wIj4KICAgIDx4OnhtcG1ldGEgeG1sbnM6dGlmZj0iMjAwMiI+CiAgICAgIDx4bXBNTTpEZXJpdmVkRnJvbSBzdFJlZjppbnN0YW5jZUlEPSJ4bXAuaWlkOkQ2MDEwQTg0QzE4RjExRTVBMkQ5Q0Y2NTVGNzUyQzVGIiBzdFJlZjpkb2N1bWVudElEPSJ4bXAuZGlkOkQ2MDEwQTg1QzE4RjExRTVBMkQ5Q0Y2NTVGNzUyQzVGIj4KICAgICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM5OTk5OTkiIHN0b3Atb3BhY2l0eT0iMC41Ii8+CiAgICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmZmZmIiBzdG9wLW9wYWNpdHk9IjAuMSIvPgogICAgICA8L3N0b3Agb2Zmc2V0PjwvdGV4dD4KICAgIDwvcmVjdCB4bXBNTT4KICAgPC94OnhtcG1ldGE+CiAgPC94OnhtcG1ldGE+CiAgICAgICAgICAgICAgICA8eDp4bXBtZXRhIHhtbG5zOmRjPSJodHRwOi8vcHVybC5vcmcvZGMvZWxlbWVudHMvMS4xLyI+CiAgICAgICAgICAgICAgICAgICAgPHJkZjpTZXE+CiAgICAgICAgICAgICAgICAgICAgICAgIDxyZGY6bGkgeG1sbnM6dGlmZj0iMjAyMiIvPgogICAgICAgICAgICAgICAgICAgIDwvcmRmOlNlcT4KICAgICAgICAgICAgICAgIDwvZGM6dGlmZj4KICAgICAgICAgICAgPC94OnhtcG1ldGE+CiAgICA8L3RleHQ+CiAgPC9zdmc+Cg=='}')`;
+            iconImage.style.backgroundSize = 'cover';
+            iconImage.style.backgroundPosition = 'center';
+            iconImage.style.backgroundRepeat = 'no-repeat';
+            
+            // 添加加载错误处理
+            iconImage.onerror = () => {
+                iconImage.style.backgroundImage = 'url(\'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAIRlWElmTU0AKgAAAAgABQESAAMAAAABAAEAAAEaAAUAAAABAAAASgEbAAUAAAABAAAAUgEoAAMAAAABAAIAAIdpAAQAAAABAAAAWgAAAAAAAACQAAAAAQAAAJAAAAABAAOgAQADAAAAAQABAACgAgAEAAAAAQAAABigAwAEAAAAAQAAABgAAAAA8A2UOAAAAAlwSFlzAAALEwAACxMBAJqcGAAAAVlpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnS6bWV0YS8iIHg6eG1wdGs9IlhNUCBDb3JlIDYuMC4wIj4KICAgIDx4OnhtcG1ldGEgeG1sbnM6dGlmZj0iMjAwMiI+CiAgICAgIDx4bXBNTTpEZXJpdmVkRnJvbSBzdFJlZjppbnN0YW5jZUlEPSJ4bXAuaWlkOkQ2MDEwQTg0QzE4RjExRTVBMkQ5Q0Y2NTVGNzUyQzVGIiBzdFJlZjpkb2N1bWVudElEPSJ4bXAuZGlkOkQ2MDEwQTg1QzE4RjExRTVBMkQ5Q0Y2NTVGNzUyQzVGIj4KICAgICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM5OTk5OTkiIHN0b3Atb3BhY2l0eT0iMC41Ii8+CiAgICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmZmZmIiBzdG9wLW9wYWNpdHk9IjAuMSIvPgogICAgICA8L3N0b3Agb2Zmc2V0PjwvdGV4dD4KICAgIDwvcmVjdCB4bXBNTT4KICAgPC94OnhtcG1ldGE+CiAgPC94OnhtcG1ldGE+CiAgICAgICAgICAgICAgICA8eDp4bXBtZXRhIHhtbG5zOmRjPSJodHRwOi8vcHVybC5vcmcvZGMvZWxlbWVudHMvMS4xLyI+CiAgICAgICAgICAgICAgICAgICAgPHJkZjpTZXE+CiAgICAgICAgICAgICAgICAgICAgICAgIDxyZGY6bGkgeG1sbnM6dGlmZj0iMjAyMiIvPgogICAgICAgICAgICAgICAgICAgIDwvcmRmOlNlcT4KICAgICAgICAgICAgICAgIDwvZGM6dGlmZj4KICAgICAgICAgICAgPC94OnhtcG1ldGE+CiAgICA8L3RleHQ+CiAgPC9zdmc+Cg==\')';
+            };
+            
+            const iconName = document.createElement('span');
+            iconName.className = 'icon-name';
+            iconName.textContent = icon.name || '未命名';
+            
+            iconContainer.appendChild(iconImage);
+            iconContainer.appendChild(iconName);
+            
+            // 点击打开网站
+            let clickTimer = null;
+            let isLongPress = false;
+            
+            const handleClick = () => {
+                if (icon.url && !isLongPress) {
+                    window.open(icon.url, '_blank');
+                }
+            };
+            
+            const handleMouseDown = () => {
+                isLongPress = false;
+                clickTimer = setTimeout(() => {
+                    isLongPress = true;
+                    openEditIconModal(icon);
+                }, 500);
+            };
+            
+            const handleMouseUp = () => {
+                if (clickTimer) {
+                    clearTimeout(clickTimer);
+                    clickTimer = null;
+                }
+                
+                if (!isLongPress) {
+                    handleClick();
+                }
+                
+                setTimeout(() => {
+                    isLongPress = false;
+                }, 10);
+            };
+            
+            // 鼠标事件
+            iconContainer.addEventListener('mousedown', handleMouseDown);
+            iconContainer.addEventListener('mouseup', handleMouseUp);
+            iconContainer.addEventListener('mouseleave', () => {
+                if (clickTimer) {
+                    clearTimeout(clickTimer);
+                    clickTimer = null;
+                }
+            });
+            
+            // 触摸事件
+            iconContainer.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                handleMouseDown();
+            });
+            
+            iconContainer.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                handleMouseUp();
+            });
+            
+            iconContainer.addEventListener('touchcancel', () => {
+                if (clickTimer) {
+                    clearTimeout(clickTimer);
+                    clickTimer = null;
+                }
+            });
+            
+            return iconContainer;
+        }
+
+        // 从localStorage加载背景或使用默认背景
+        function loadBackground() {
+            const savedBackground = localStorage.getItem('backgroundImage');
+            if (savedBackground) {
+                background.style.backgroundImage = `url('${savedBackground}')`;
+            }
+        }
+
+        // 保存背景
+        function saveBackground(imageUrl) {
+            localStorage.setItem('backgroundImage', imageUrl);
+            background.style.backgroundImage = `url('${imageUrl}')`;
+        }
+
+        // 更新时间显示
+        function updateTime() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            timeDisplay.textContent = `${hours}:${minutes}:${seconds}`;
+        }
+
+        // 添加事件监听器
+        function addEventListeners() {
+            // 时间显示点击添加新图标
+            timeDisplay.addEventListener('click', () => {
+                openEditIconModal({ id: Date.now(), name: '', url: '', imageUrl: '' });
+            });
+            
+            // 滑动手势
+            document.addEventListener('touchstart', handleTouchStart);
+            document.addEventListener('touchmove', handleTouchMove);
+            document.addEventListener('touchend', handleTouchEnd);
+            
+            // 鼠标拖动
+            document.addEventListener('mousedown', handleMouseDown);
+            document.addEventListener('mousemove', handleMouseMove);
+            document.addEventListener('mouseup', handleMouseUp);
+            
+            // 长按时间显示设置背景
+            let timeLongPressTimer;
+            timeDisplay.addEventListener('mousedown', () => {
+                timeLongPressTimer = setTimeout(() => {
+                    openSetBackgroundModal();
+                }, 800);
+            });
+            
+            timeDisplay.addEventListener('mouseup', () => clearTimeout(timeLongPressTimer));
+            timeDisplay.addEventListener('mouseleave', () => clearTimeout(timeLongPressTimer));
+            timeDisplay.addEventListener('touchstart', () => {
+                timeLongPressTimer = setTimeout(() => {
+                    openSetBackgroundModal();
+                }, 800);
+            });
+            timeDisplay.addEventListener('touchend', () => clearTimeout(timeLongPressTimer));
+            
+            // 表单提交
+            editIconForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                saveIconChanges();
+            });
+            
+            setBackgroundForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                saveBackgroundChanges();
+            });
+            
+            // 取消按钮
+            cancelEditBtn.addEventListener('click', closeEditIconModal);
+            cancelBackgroundBtn.addEventListener('click', closeSetBackgroundModal);
+            
+            // 删除图标
+            deleteIconBtn.addEventListener('click', deleteIcon);
+        }
+
+        // 触摸/鼠标事件处理
+        function handleTouchStart(e) {
+            startY = e.touches[0].clientY;
+        }
+
+        function handleTouchMove(e) {
+            if (!startY) return;
+            const currentY = e.touches[0].clientY;
+            const diffY = currentY - startY;
+            
+            if (isDrawerOpen && diffY > 50) {
+                toggleDrawer();
+                startY = 0;
+            } else if (!isDrawerOpen && diffY < -50) {
+                toggleDrawer();
+                startY = 0;
+            }
+        }
+
+        function handleTouchEnd() {
+            startY = 0;
+        }
+
+        function handleMouseDown(e) {
+            startY = e.clientY;
+        }
+
+        function handleMouseMove(e) {
+            if (!startY) return;
+            const currentY = e.clientY;
+            const diffY = currentY - startY;
+            
+            if (isDrawerOpen && diffY > 50) {
+                toggleDrawer();
+                startY = 0;
+            } else if (!isDrawerOpen && diffY < -50) {
+                toggleDrawer();
+                startY = 0;
+            }
+        }
+
+        function handleMouseUp() {
+            startY = 0;
+        }
+
+        // 切换抽屉
+        function toggleDrawer() {
+            isDrawerOpen = !isDrawerOpen;
+            drawer.classList.toggle('open', isDrawerOpen);
+        }
+
+        // 模态框操作
+        function openEditIconModal(icon) {
+            currentIconId = icon.id;
+            iconIdInput.value = icon.id;
+            iconNameInput.value = icon.name;
+            iconUrlInput.value = icon.url;
+            iconImageUrlInput.value = icon.imageUrl;
+            
+            const isNewIcon = !icon.name && !icon.url;
+            modalTitle.textContent = isNewIcon ? '添加网站' : '编辑网站';
+            // 新添加时隐藏删除按钮，编辑时显示
+            deleteIconContainer.style.display = isNewIcon ? 'none' : 'flex';
+            
+            editIconModal.classList.add('active');
+        }
+
+        function closeEditIconModal() {
+            editIconModal.classList.remove('active');
+            currentIconId = null;
+            editIconForm.reset();
+        }
+
+        function openSetBackgroundModal() {
+            setBackgroundModal.classList.add('active');
+        }
+
+        function closeSetBackgroundModal() {
+            setBackgroundModal.classList.remove('active');
+            backgroundImageUrlInput.value = '';
+        }
+
+        // 保存图标修改
+        function saveIconChanges() {
+            const id = parseInt(iconIdInput.value);
+            const name = iconNameInput.value.trim();
+            const url = iconUrlInput.value.trim();
+            const imageUrl = iconImageUrlInput.value.trim();
+            
+            if (!name || !url) {
+                alert('请输入名称和网址');
+                return;
+            }
+            
+            const savedIcons = localStorage.getItem('websiteIcons');
+            let icons = savedIcons ? JSON.parse(savedIcons) : defaultIcons;
+            const iconIndex = icons.findIndex(icon => icon.id === id);
+            
+            if (iconIndex !== -1) {
+                icons[iconIndex] = { id, name, url, imageUrl };
+            } else {
+                icons.push({ id, name, url, imageUrl });
+            }
+            
+            saveIcons(icons);
+            renderIcons(icons);
+            closeEditIconModal();
+        }
+
+        // 删除图标
+        function deleteIcon() {
+            if (!confirm('确定要删除这个图标吗？')) return;
+            
+            const id = parseInt(iconIdInput.value);
+            const savedIcons = localStorage.getItem('websiteIcons');
+            let icons = savedIcons ? JSON.parse(savedIcons) : defaultIcons;
+            
+            icons = icons.filter(icon => icon.id !== id);
+            saveIcons(icons);
+            renderIcons(icons);
+            closeEditIconModal();
+        }
+
+        // 保存背景修改
+        function saveBackgroundChanges() {
+            const imageUrl = backgroundImageUrlInput.value.trim();
+            
+            if (imageUrl) {
+                saveBackground(imageUrl);
+                closeSetBackgroundModal();
+            } else {
+                alert('请输入有效的图片网址');
+            }
+        }
+
+        // 初始化应用
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
